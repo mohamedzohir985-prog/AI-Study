@@ -287,8 +287,8 @@ V.home=()=>{
   <div class="card"><h3>نظرة على دراستك اليوم</h3>
   ${tot?`<div class="prog" role="progressbar" aria-valuenow="${Math.round(dn*100/tot)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${dn*100/tot}%"></i></div><div class="mu" style="margin-top:6px">أنجزت ${dn} من ${tot} اليوم</div>`:`<div class="mu">لا توجد مهام أو جلسات مجدولة لليوم. أضف خطتك من «خطة دراستي».</div>`}
   <div class="mu" style="margin-top:4px">وقت الدراسة المسجّل اليوم: <span class="tn">${mins}</span> دقيقة</div></div>
-  ${homeOver()}${homeQuick()}${homeGoal()}${homeTT()}${homeEx()}${homeLevel()}${homeQuote()}
-  <div class="grid2">${cards.map(c=>`<button class="tile ${c[3]}" data-a="nav" data-v="${c[2]}">${ic(c[1],28)}<span>${c[0]}</span></button>`).join('')}</div>
+  ${homeGuide()}${homeOver()}${homeQuick()}${homeGoal()}${homeTT()}${homeEx()}${homeLevel()}${homeQuote()}
+  ${homeGroups(cards)}
   <div class="h">مهام اليوم</div><div class="card">${tt.length?tt.map(x=>`<div class="row" style="cursor:default"><button class="cb" role="checkbox" aria-checked="${x.done}" aria-label="إنجاز" data-a="togTask" data-id="${x.id}">${ic('check',18)}</button><span class="gr"><div class="tt">${esc(x.t)}</div></span></div>`).join(''):empty('لا توجد مهام لليوم')}</div>
   <div class="h">جلسات الدراسة القادمة</div><div class="card">${up.length?up.map(x=>row('clock','var(--blue)',x.t||sn(x.sb)||'جلسة دراسة',fd(x.date)+'  '+x.st,'nav','plan').replace('data-id="plan"','data-v="plan"')).join(''):empty('لا توجد جلسات قادمة')}</div>
   <div class="h">آخر الملخصات</div><div class="card">${byU().filter(n=>n.sum).slice(0,3).map(noteRow).join('')||empty('لم تحفظ أي ملخص بعد')}</div>
@@ -1046,9 +1046,10 @@ function xpInfo(){
   const mins=S.logs.reduce((a,l)=>a+l.m,0)+S.sessions.filter(x=>x.done).reduce((a,x)=>a+tmin(x.st,x.en),0);
   const tk=S.tasks.filter(x=>x.done).length,qz=S.quiz.length,cd=S.cards.length,hd=S.habits.reduce((a,h)=>a+h.days.length,0),nt=S.notes.length;
   const er=L('errs').filter(e=>e.ok).length,dr=L('drill').length,bk=L('books').filter(b=>b.read>=b.tot&&b.tot>0).length,gl=L('goals').filter(g=>g.ms.length&&g.ms.every(m=>m.done)).length;
-  const xp=mins+tk*10+qz*15+cd*2+hd*5+nt*5+er*8+dr*5+bk*50+gl*40;
+  const jn=(S.jr||[]).length;const lw=['tr','en'].reduce((a,Lg)=>a+Object.keys(((S.lp||{})[Lg]||{k:{}}).k).length,0),ln=['tr','en'].reduce((a,Lg)=>a+(((S.dl||{})[Lg]||{}).n||0),0);
+  const xp=mins+tk*10+qz*15+cd*2+hd*5+nt*5+er*8+dr*5+bk*50+gl*40+lw*3+ln*20+jn*5;
   const lv=Math.floor(Math.sqrt(xp/50))+1,cur=50*(lv-1)*(lv-1),nxt=50*lv*lv;
-  return{xp,lv,cur,nxt,mins,tk,qz,cd,hd,nt,er,dr,bk,gl,st:streak()};
+  return{xp,lv,cur,nxt,mins,tk,qz,cd,hd,nt,er,dr,bk,gl,lw,ln,jn,st:streak()};
 }
 const lvName=l=>LV_T[Math.min(LV_T.length-1,Math.floor((l-1)/2))];
 const BADGES=[
@@ -1056,13 +1057,14 @@ const BADGES=[
  ['ساعة تركيز','⏱️','ادرس 60 دقيقة',x=>x.mins>=60],['عشر ساعات','⌛','ادرس 600 دقيقة',x=>x.mins>=600],['مئة ساعة','🏆','ادرس 6000 دقيقة',x=>x.mins>=6000],
  ['سلسلة 3 أيام','🔥','واظب 3 أيام متتالية',x=>x.st>=3],['سلسلة أسبوع','🔥','واظب 7 أيام متتالية',x=>x.st>=7],['سلسلة شهر','🌟','واظب 30 يوماً متتالياً',x=>x.st>=30],
  ['مختبِر','📝','أنهِ 5 اختبارات ذاتية',x=>x.qz>=5],['قارئ البطاقات','🃏','أضف 20 بطاقة مراجعة',x=>x.cd>=20],['كاتب الملاحظات','🗒️','احفظ 10 ملاحظات',x=>x.nt>=10],
- ['صائد الأخطاء','🎯','أتقن 5 أخطاء من دفتر الأخطاء',x=>x.er>=5],['سريع الحساب','⚡','أنهِ 5 تحديات حساب',x=>x.dr>=5],['دودة الكتب','📚','أنهِ قراءة كتاب',x=>x.bk>=1],['محقق الأهداف','🚀','حقق هدفاً كبيراً بكل خطواته',x=>x.gl>=1]
+ ['صائد الأخطاء','🎯','أتقن 5 أخطاء من دفتر الأخطاء',x=>x.er>=5],['سريع الحساب','⚡','أنهِ 5 تحديات حساب',x=>x.dr>=5],['دودة الكتب','📚','أنهِ قراءة كتاب',x=>x.bk>=1],['محقق الأهداف','🚀','حقق هدفاً كبيراً بكل خطواته',x=>x.gl>=1],
+ ['مئة كلمة','🔤','أتقن 100 كلمة في التركية أو الإنجليزية',x=>x.lw>=100],['خمس مئة كلمة','🌍','أتقن 500 كلمة في اللغات',x=>x.lw>=500],['درس لغة','🎓','أنهِ درس اليوم في التركية أو الإنجليزية',x=>x.ln>=1],['أسبوع لغات','🗓️','أنهِ 7 دروس لغة',x=>x.ln>=7],['أول ذكرى','📔','اكتب أول مذكرة',x=>x.jn>=1],['كاتب منتظم','✍️','اكتب 10 مذكرات',x=>x.jn>=10]
 ];
 V.level=()=>{
   const x=xpInfo(),p=(x.xp-x.cur)*100/(x.nxt-x.cur),got=BADGES.filter(b=>b[3](x));
   return{t:'مستواي وإنجازاتي',h:`<div class="card" style="text-align:center"><div class="mu sm">مستواك الحالي</div><div style="font-size:46px;font-weight:800;color:var(--blue)" class="tn">${x.lv}</div><div style="font-weight:800">${lvName(x.lv)}</div>
   <div style="margin:10px 0 6px">${pbar(p)}</div><div class="mu sm"><span class="tn">${NUM(x.xp)}</span> نقطة • تحتاج <span class="tn">${NUM(x.nxt-x.xp)}</span> نقطة للمستوى التالي</div></div>
-  <div class="card"><h3>كيف تُحسب النقاط؟</h3><div class="mu sm">دقيقة دراسة = 1 • مهمة منجزة = 10 • اختبار ذاتي = 15 • ملاحظة = 5 • يوم عادة = 5 • خطأ متقن = 8 • تحدي حساب = 5 • كتاب منتهٍ = 50 • هدف محقق = 40</div></div>
+  <div class="card"><h3>كيف تُحسب النقاط؟</h3><div class="mu sm">دقيقة دراسة = 1 • مهمة منجزة = 10 • اختبار ذاتي = 15 • ملاحظة = 5 • يوم عادة = 5 • خطأ متقن = 8 • تحدي حساب = 5 • كتاب منتهٍ = 50 • هدف محقق = 40 • كلمة لغة متقنة = 3 • درس لغة = 20 • مذكرة = 5</div></div>
   <div class="h">الشارات (${got.length} من ${BADGES.length})</div>
   <div class="grid2">${BADGES.map(b=>{const ok=b[3](x);return`<div class="card" style="margin:0;text-align:center;opacity:${ok?1:.45}"><div style="font-size:30px">${b[1]}</div><div style="font-weight:800">${b[0]}</div><div class="mu sm">${b[2]}</div></div>`;}).join('')}</div>`};
 };
@@ -3049,7 +3051,7 @@ V.turkish=()=>{
   if(z.tab==='words'){const c=TK[z.cat]||TK[0];
     body=`<div class="chips" style="margin:8px 0">${TK.map((x,i)=>`<button class="chip" aria-pressed="${i===z.cat}" data-a="tkCat" data-v="${i}"><span data-notr>${x.e} ${x.n}</span></button>`).join('')}</div>
     <button class="btn ghost" data-a="tkCards" data-v="${z.cat}">${ic('plus',20)} أضف كلمات هذا القسم إلى بطاقات المراجعة</button><div style="height:8px"></div>
-    ${c.w.map((w,k)=>`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><div class="tk-w" dir="ltr" data-notr style="font-weight:800;font-size:19px;color:var(--blue)">${esc(w[0])}</div><div style="font-weight:700">${esc(w[1])}</div><div class="tk-w mu sm" dir="ltr" data-notr style="margin-top:4px">${esc(w[2])}</div><div class="mu sm">${esc(w[3])}</div></div><button class="ib" data-a="tkSpeak" data-v="${z.cat}.${k}" aria-label="نطق">${ic('send',20)}</button></div></div>`).join('')}`;}
+    ${c.w.map((w,k)=>wCardHtml('tr',w)).join('')}`;}
   else if(z.tab==='alpha'){body=`<div class="mu sm" style="margin:8px 0">الأبجدية التركية 29 حرفاً. تُكتب كما تُنطق تقريباً.</div>
     <div class="card"><div style="display:grid;grid-template-columns:70px 1fr;gap:8px 12px;align-items:center"><b>الحرف</b><b>الصوت التقريبي</b>${ALPHA.map(a=>`<div dir="ltr" data-notr style="font-weight:800;font-size:20px;color:var(--blue)">${a[0]}</div><div><div>${a[1]}</div><div class="mu sm tk-w" dir="ltr" data-notr>${a[2]}</div></div>`).join('')}</div></div>`;}
   else if(z.tab==='gram'){body=`<div class="h">قواعد أساسية</div>${GRAM.map(g=>`<div class="card"><h3>${g[0]}</h3><div class="mu">${g[1]}</div></div>`).join('')}`;}
@@ -4134,7 +4136,7 @@ V.enlang=()=>{
   if(z.tab==='words'){const c=EN[z.cat]||EN[0];
     body=`<div class="chips" style="margin:8px 0">${EN.map((x,i)=>`<button class="chip" aria-pressed="${i===z.cat}" data-a="enCat" data-v="${i}"><span data-notr>${x.e} ${x.n}</span></button>`).join('')}</div>
     <button class="btn ghost" data-a="enCards" data-v="${z.cat}">${ic('plus',20)} أضف كلمات هذا القسم إلى بطاقات المراجعة</button><div style="height:8px"></div>
-    ${c.w.map((w,k)=>`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><div class="tk-w" dir="ltr" data-notr style="font-weight:800;font-size:19px;color:var(--blue)">${esc(w[0])}</div><div style="font-weight:700" data-notr>${esc(w[1])}</div><div class="tk-w mu sm" dir="ltr" data-notr style="margin-top:4px">${esc(w[2])}</div><div class="mu sm" data-notr>${esc(w[3])}</div></div><button class="ib" data-a="enSpeak" data-v="${z.cat}.${k}" aria-label="نطق">${ic('send',20)}</button></div></div>`).join('')}`;}
+    ${c.w.map((w,k)=>wCardHtml('en',w)).join('')}`;}
   else if(z.tab==='alpha'){body=`<div class="mu sm" style="margin:8px 0">الأبجدية الإنجليزية 26 حرفاً. نطق الحروف يختلف عن كتابتها أحياناً.</div>
     <div class="card"><div style="display:grid;grid-template-columns:70px 1fr;gap:8px 12px;align-items:center"><b>الحرف</b><b>الصوت التقريبي</b>${ALPHA_EN.map(a=>`<div dir="ltr" data-notr style="font-weight:800;font-size:20px;color:var(--blue)">${a[0]}</div><div><div data-notr>${a[1]}</div><div class="mu sm tk-w" dir="ltr" data-notr>${a[2]}</div></div>`).join('')}</div></div>`;}
   else if(z.tab==='gram'){body=`<div class="h">قواعد أساسية</div>${GRAM_EN.map(g=>`<div class="card"><h3 data-notr>${g[0]}</h3><div class="mu" data-notr>${g[1]}</div></div>`).join('')}`;}
@@ -4170,7 +4172,7 @@ V.dlesson=()=>{
   const L=z.L,D=dlData(L),st=dlSt(L),W=dlWords(L,z.n),tip=D.gram[z.n%D.gram.length];
   const head=`<div class="card" style="background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;border:0"><div class="fx"><div style="font-size:38px">${D.flag}</div><div style="flex:1"><div style="font-weight:800;font-size:19px">درس اليوم</div><div style="opacity:.9">الدرس <span data-notr>${z.n+1}</span> • <span>${D.name}</span></div></div><div style="text-align:center"><div style="font-weight:800;font-size:22px" data-notr>${st.streak||0}</div><div class="sm">سلسلة الأيام</div></div></div></div>`;
   let body='';
-  if(z.step===0){body=`<div class="h">كلمات الدرس</div><div class="mu sm" style="margin-bottom:6px">اضغط على أيقونة الصوت لسماع الكلمة</div>`+W.map((w,k)=>`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><div class="tk-w" dir="ltr" data-notr style="font-weight:800;font-size:19px;color:var(--blue)">${esc(w[0])}</div><div style="font-weight:700" data-notr>${esc(w[1])}</div>${w[2]?`<div class="tk-w mu sm" dir="ltr" data-notr style="margin-top:4px">${esc(w[2])}</div><div class="mu sm" data-notr>${esc(w[3])}</div>`:''}</div><button class="ib" data-a="dlSpeak" data-v="${k}" aria-label="نطق">${ic('send',20)}</button></div></div>`).join('')+`<button class="btn" data-a="dlNext">التالي</button>`;}
+  if(z.step===0){body=`<div class="h">كلمات الدرس</div><div class="mu sm" style="margin-bottom:6px">اضغط على أيقونة الصوت لسماع الكلمة</div>`+W.map((w,k)=>wCardHtml(L,w)).join('')+`<button class="btn" data-a="dlNext">التالي</button>`;}
   else if(z.step===1){const ex=W.find(w=>w[2]);body=`<div class="h">نصيحة اليوم في القواعد</div><div class="card"><h3 data-notr>${tip[0]}</h3><div class="mu" data-notr>${tip[1]}</div></div>`+(ex?`<div class="h">جملة اليوم</div><div class="card"><div class="fx"><div style="flex:1"><div class="tk-w" dir="ltr" data-notr style="font-weight:800;font-size:19px;color:var(--blue)">${esc(ex[2])}</div><div class="mu" data-notr>${esc(ex[3])}</div></div><button class="ib" data-a="dlSpeakS" aria-label="نطق">${ic('send',20)}</button></div></div>`:'')+`<button class="btn" data-a="dlNext">التالي</button>`;}
   else if(z.step===2){const q=z.qs[z.qi];
     body=`<div class="h">اختبار قصير <span class="mu sm" data-notr>${z.qi+1} / ${z.qs.length}</span></div><div class="card" style="text-align:center"><div class="mu sm">${q.fwd?'ما معنى هذه الكلمة؟':'اختر الترجمة الصحيحة'}</div><div class="tk-w" ${q.fwd?'dir="ltr"':''} data-notr style="font-weight:800;font-size:26px;margin:8px 0;color:var(--blue)">${esc(q.big)}</div></div>`+q.opts.map((o,i)=>{let sty='';if(z.sel>=0){if(i===q.ans)sty='background:#1D8A5B;color:#fff;border-color:#1D8A5B';else if(i===z.sel)sty='background:#D93A3A;color:#fff;border-color:#D93A3A';}return`<button class="btn ghost" style="margin-bottom:8px;${sty}" data-a="dlAns" data-v="${i}" ${z.sel>=0?'disabled':''}><span data-notr>${esc(o)}</span></button>`;}).join('')+(z.sel>=0?`<button class="btn" data-a="dlNext">${z.qi+1<z.qs.length?'التالي':'إنهاء الدرس'}</button>`:'');}
@@ -4185,9 +4187,9 @@ Object.assign(ACT,{
   dlNext:()=>{const z=Z.dl;
     if(z.step<2){z.step++;}
     else if(z.sel>=0){if(z.qi+1<z.qs.length){z.qi++;z.sel=-1;}else{
-      const st=dlSt(z.L);if(!z.review){st.streak=(st.last===dlTd(-1))?st.streak+1:1;st.n++;st.last=dlTd();save();toast('أحسنت! أنهيت درس اليوم');}z.step=3;}}
+      const st=dlSt(z.L);if(!z.review){(z.okw||[]).forEach(w=>{const k=lpSt(z.L).k;if(!k[w]){k[w]=1;lgLogAdd(z.L,'w');}});lgLogAdd(z.L,'l');st.streak=(st.last===dlTd(-1))?st.streak+1:1;st.n++;st.last=dlTd();save();toast('أحسنت! أنهيت درس اليوم');}z.step=3;}}
     render();window.scrollTo(0,0);},
-  dlAns:d=>{const z=Z.dl;if(z.sel>=0)return;z.sel=+d.v;if(z.sel===z.qs[z.qi].ans)z.score++;render();},
+  dlAns:d=>{const z=Z.dl;if(z.sel>=0)return;z.sel=+d.v;if(z.sel===z.qs[z.qi].ans){z.score++;(z.okw=z.okw||[]).push(z.qs[z.qi].w);}render();},
   dlAgain:()=>{const L=Z.dl.L;Z.dl=dlMake(L,true);render();window.scrollTo(0,0);}
 });
 
@@ -4197,9 +4199,306 @@ const wsFold=t=>String(t||'').toLowerCase().replace(/İ/g,'i').replace(/ı/g,'i'
 function wsRes(L,q){const cats=L==='tr'?TK:EN,fq=wsFold(q.trim());if(!fq)return '';const out=[];
   for(let ci=0;ci<cats.length&&out.length<80;ci++)cats[ci].w.forEach((w,k)=>{if(out.length<80&&w.some(x=>wsFold(x).includes(fq)))out.push([ci,k,w]);});
   if(!out.length)return `<div class="card mu" style="text-align:center">لا توجد نتائج مطابقة.</div>`;
-  return out.map(([ci,k,w])=>`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><div class="tk-w" dir="ltr" data-notr style="font-weight:800;font-size:19px;color:var(--blue)">${esc(w[0])}</div><div style="font-weight:700" data-notr>${esc(w[1])}</div>${w[2]?`<div class="tk-w mu sm" dir="ltr" data-notr style="margin-top:4px">${esc(w[2])}</div><div class="mu sm" data-notr>${esc(w[3])}</div>`:''}<div class="mu sm" data-notr style="margin-top:2px">${esc(cats[ci].e+' '+cats[ci].n)}</div></div><button class="ib" data-a="${L==='tr'?'tkSpeak':'enSpeak'}" data-v="${ci}.${k}" aria-label="نطق">${ic('send',20)}</button></div></div>`).join('');}
-const wsBox=(L,q)=>`<input type="search" data-ws="${L}" value="${esc(q||'')}" placeholder="🔍 Search / ابحث" dir="auto" style="margin:8px 0" autocomplete="off"><div id="wsRes">${q?wsRes(L,q):''}</div>`;
+  return out.map(([ci,k,w])=>wCardHtml(L,w,cats[ci].e+' '+cats[ci].n)).join('');}
+const wsBox=(L,q)=>`<input type="search" data-ws="${L}" value="${esc(q||'')}" placeholder="🔍 Search / ابحث" dir="auto" style="margin:8px 0;width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;padding:0 14px;font-size:16px" autocomplete="off"><div id="wsRes">${q?wsRes(L,q):''}</div>`;
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.ws)return;const L=el.dataset.ws,z=L==='tr'?Z.tk:Z.en;z.q=el.value;const r=document.getElementById('wsRes'),m=document.getElementById('wsMain');if(r)r.innerHTML=wsRes(L,el.value);if(m)m.style.display=el.value.trim()?'none':'';if(r)trDom(r);});
+
+/* ===== بطاقة الكلمة الموحّدة + ربط تقدّم اللغات بالإحصائيات ===== */
+(function(){const T={'نطق الكلمة':['Say word','Kelimeyi söyle'],'نطق الجملة':['Say sentence','Cümleyi söyle'],'أضف بطاقة':['Add card','Kart ekle'],'أتقنتها':['I know it','Biliyorum'],'تم الإتقان':['Mastered','Öğrenildi'],'تقدّمي في اللغات':['My language progress','Dil ilerlemem'],'الكلمات المتقنة':['Words mastered','Öğrenilen kelimeler'],'اللغات هذا الأسبوع':['Languages this week','Bu hafta diller'],'دروس منجزة':['Lessons done','Biten dersler'],'كلمات متقنة':['Words mastered','Öğrenilen kelimeler'],'أُضيفت البطاقة':['Card added','Kart eklendi'],'البطاقة موجودة مسبقاً':['Card already exists','Kart zaten var'],'لا توجد جملة لهذه الكلمة':['No sentence for this word','Bu kelime için cümle yok']};
+for(const k in T){ED[k]=T[k][0];TRD[k]=T[k][1];}})();
+const lpSt=L=>{S.lp=S.lp||{};return S.lp[L]||(S.lp[L]={k:{}});};
+const lpKnown=(L,w)=>!!(S.lp&&S.lp[L]&&S.lp[L].k&&S.lp[L].k[w]);
+const lgLogAdd=(L,t)=>{S.lgLog=S.lgLog||[];S.lgLog.push({d:dlTd(),L,t});if(S.lgLog.length>3000)S.lgLog=S.lgLog.slice(-3000);};
+const wFind=(L,w)=>(L==='tr'?TKALL:ENALL).find(x=>x[0]===w);
+function wCardHtml(L,w,tag){const kn=lpKnown(L,w[0]),e=esc(w[0]);
+  return `<div class="card"${kn?' style="border-color:#1D8A5B"':''}><div style="min-width:0"><div class="tk-w" dir="ltr" data-notr style="font-weight:800;font-size:19px;color:var(--blue)">${e}${kn?' <span style="color:#1D8A5B" class="wk">✓</span>':''}</div><div style="font-weight:700" data-notr>${esc(w[1])}</div>${w[2]?`<div class="tk-w mu sm" dir="ltr" data-notr style="margin-top:4px">${esc(w[2])}</div><div class="mu sm" data-notr>${esc(w[3])}</div>`:''}${tag?`<div class="mu sm" data-notr style="margin-top:2px">${esc(tag)}</div>`:''}</div>
+  <div class="wrapc" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px"><button class="chip" data-a="wSpeak" data-l="${L}" data-w="${e}"><span aria-hidden="true">🔊</span> نطق الكلمة</button>${w[2]?`<button class="chip" data-a="wSpeakS" data-l="${L}" data-w="${e}"><span aria-hidden="true">🔊</span> نطق الجملة</button>`:''}<button class="chip" data-a="wCardAdd" data-l="${L}" data-w="${e}"><span aria-hidden="true">➕</span> أضف بطاقة</button><button class="chip" data-a="wKnow" data-l="${L}" data-w="${e}" aria-pressed="${kn}"><span aria-hidden="true">✓</span> <span class="wkt">${kn?'تم الإتقان':'أتقنتها'}</span></button></div></div>`;}
+Object.assign(ACT,{
+  wSpeak:d=>{const w=wFind(d.l,d.w);if(w)speakTr(w[0],d.l);},
+  wSpeakS:d=>{const w=wFind(d.l,d.w);if(w&&w[2])speakTr(w[2],d.l);else toast('لا توجد جملة لهذه الكلمة');},
+  wCardAdd:d=>{const w=wFind(d.l,d.w);if(!w)return;const nm=d.l==='tr'?TRSUB:ENSUB;let sb=S.subjects.find(x=>x.n===nm);if(!sb){sb={id:uid(),n:nm,c:d.l==='tr'?'#D93A3A':'#2B7DD9',i:'book'};S.subjects.push(sb);}
+    if(S.cards.some(x=>x.q===w[0]&&x.s===sb.id)){toast('البطاقة موجودة مسبقاً');return;}S.cards.push({id:uid(),q:w[0],a:w[1],s:sb.id});save();toast('أُضيفت البطاقة');},
+  wKnow:(d,e)=>{const st=lpSt(d.l),on=!st.k[d.w];if(on){st.k[d.w]=1;lgLogAdd(d.l,'w');}else delete st.k[d.w];save();
+    const b=e.target.closest('[data-a=wKnow]'),c=b.closest('.card');b.setAttribute('aria-pressed',on);const t=b.querySelector('.wkt');if(t)t.textContent=trStr(on?'تم الإتقان':'أتقنتها');c.style.borderColor=on?'#1D8A5B':'';
+    const h=c.querySelector('.tk-w'),m=h.querySelector('.wk');if(on&&!m)h.insertAdjacentHTML('beforeend',' <span style="color:#1D8A5B" class="wk">✓</span>');if(!on&&m)m.remove();}
+});
+function langProg(){return `<div class="h">تقدّمي في اللغات</div>`+[['tr','التركية','🇹🇷','turkish',TKALL],['en','الإنجليزية','🇬🇧','enlang',ENALL]].map(([L,n,f,v,A])=>{const kn=Object.keys(lpSt(L).k).length,p=Math.min(100,Math.round(kn*100/A.length)),ds=dlSt(L);
+  return `<button class="card" style="width:100%;text-align:start;cursor:pointer;margin-bottom:8px" data-a="nav" data-v="${v}"><div class="fx"><div style="font-size:28px">${f}</div><div style="flex:1"><b>${n}</b><div class="mu sm">الكلمات المتقنة: <span class="tn" data-notr>${kn} / ${A.length}</span></div></div><div style="text-align:center"><div style="font-weight:800" class="tn" data-notr>${ds.n}</div><div class="mu sm">دروس منجزة</div></div></div><div style="margin-top:8px">${pbar(p)}</div></button>`;}).join('');}
+const VL0=V.level;V.level=()=>{const r=VL0();r.h=r.h.replace('<div class="card"><h3>كيف تُحسب النقاط؟</h3>',langProg()+'<div class="card"><h3>كيف تُحسب النقاط؟</h3>');return r;};
+const VW0=V.week;V.week=()=>{const r=VW0();const from=dlTd(-6);const ds=[];for(let i=6;i>=0;i--)ds.push(dlTd(-i));const lg=(S.lgLog||[]).filter(x=>ds.includes(x.d));
+  const card=`<div class="h">اللغات هذا الأسبوع</div><div class="grid2">${[['tr','🇹🇷'],['en','🇬🇧']].map(([L,f])=>`<div class="card" style="margin:0;text-align:center"><div style="font-size:24px">${f}</div><div class="tn" data-notr style="font-weight:800">${lg.filter(x=>x.L===L&&x.t==='l').length}</div><div class="mu sm">دروس منجزة</div><div class="tn" data-notr style="font-weight:800;margin-top:4px">${lg.filter(x=>x.L===L&&x.t==='w').length}</div><div class="mu sm">كلمات متقنة</div></div>`).join('')}</div>`;
+  r.h=r.h.replace('<button class="btn" data-a="weekCopy">',card+'<button class="btn" data-a="weekCopy" style="margin-top:10px">');return r;};
+
+/* ===== الصفحة الرئيسية: أقسام مرتبة بمربعات مصغّرة ===== */
+(function(){const T={'الخدمات الذكية':['Smart services','Akıllı hizmetler'],'اللغات':['Languages','Diller'],'الدراسة':['Study','Çalışma'],'الإحصائيات والمتابعة':['Stats and tracking','İstatistik ve takip'],'الملحقات':['Extras','Ekler']};for(const k in T){ED[k]=T[k][0];TRD[k]=T[k][1];}})();
+const HOME_GROUPS=[
+ ['الخدمات الذكية','t1',['summarize','scan','assistant','quiz','qbank','drill']],
+ ['اللغات','t2',['turkish','enlang']],
+ ['الدراسة','t3',['subjects','notes','cards','errs','books','timetable','exams']],
+ ['المهام والواجبات','t4',['tasks','plan','calendar','goals','habits','timer']],
+ ['الإحصائيات والمتابعة','t2',['stats','level','week','grades','gpa','calc']],
+ ['الملحقات','t1',['tools','noise','tips','search','settings','about','contact','privacy','terms','rate']]
+];
+function homeGroups(allCards){const info={};allCards.forEach(c=>{info[c[2]]=c;});MORE_ITEMS.forEach(m=>{if(!info[m[2]])info[m[2]]=[m[0],m[1],m[2]];});
+  const used=new Set();let out='';
+  HOME_GROUPS.forEach(([t,cls,ids])=>{const items=ids.filter(id=>info[id]);items.forEach(id=>used.add(id));if(!items.length)return;
+    out+=`<div class="h">${t}</div><div class="grid3">${items.map(id=>`<button class="tile2 ${cls}" data-a="nav" data-v="${id}">${ic(info[id][1],24)}<span>${info[id][0]}</span></button>`).join('')}</div>`;});
+  const rest=Object.keys(info).filter(id=>!used.has(id));
+  if(rest.length)out+=`<div class="h">الملحقات</div><div class="grid3">${rest.map(id=>`<button class="tile2 t1" data-a="nav" data-v="${id}">${ic(info[id][1],24)}<span>${info[id][0]}</span></button>`).join('')}</div>`;
+  return out;}
+(function(){const st=document.createElement('style');st.textContent='.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tile2{border:0;border-radius:14px;min-height:76px;padding:8px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:12.5px;line-height:1.25;text-align:center;cursor:pointer}.tile2 svg{flex:none}';document.head.appendChild(st);})();
+
+/* ===== دليل الاستخدام + جولة سريعة ===== */
+(function(){const T={'دليل الاستخدام':['User guide','Kullanım kılavuzu'],'جولة سريعة':['Quick tour','Hızlı tur'],'جديد هنا؟':['New here?','Yeni misin?'],'ابدأ الجولة':['Start the tour','Turu başlat'],'إخفاء':['Hide','Gizle'],'افتح':['Open','Aç'],'السابق':['Previous','Önceki'],'ابدأ الاستخدام':['Start using the app','Kullanmaya başla'],'تخطّي':['Skip','Geç'],'تعرّف على التطبيق في دقيقة واحدة.':['Get to know the app in one minute.','Uygulamayı bir dakikada tanı.']};for(const k in T){ED[k]=T[k][0];TRD[k]=T[k][1];}})();
+const GUIDE=[
+ ['📝','لخّص درسك','الصق نص الدرس ويُنشئ لك ملخصاً قصيراً أو متوسطاً أو مفصّلاً، ويمكن إنشاء أسئلة منه.',['افتح «لخّص درسك» من الخدمات الذكية','الصق النص أو اكتبه','اختر طول الملخص ثم اضغط «لخّص»','احفظه في ملاحظاتك بزر «احفظ»'],'summarize','يحتاج إنترنت ويعمل داخل Claude بحسابك'],
+ ['📷','صوّر درسك','صوّر صفحة من كتابك أو اختر صورة، فيستخرج التطبيق النص منها ثم تلخّصه.',['افتح «صوّر درسك»','التقط صورة أو اختر من المعرض','عدّل النص المستخرج إن لزم','اضغط «لخّص»'],'scan','يحتاج إنترنت ويعمل داخل Claude بحسابك'],
+ ['🤖','المساعد الذكي','اسأله أي سؤال دراسي واشرح له ما لا تفهمه.',['افتح «المساعد الذكي»','اكتب سؤالك أو اختر اقتراحاً جاهزاً','أكمل الحوار بأسئلة إضافية'],'assistant','يحتاج إنترنت ويعمل داخل Claude بحسابك'],
+ ['🎯','بنك الأسئلة والاختبارات','أسئلة اختيار من متعدد لكل مادة، تتغيّر في كل اختبار ولا تتكرر حتى تنتهي.',['افتح «بنك الأسئلة»','اختر المادة','أجب عن 10 أسئلة','راجع الأخطاء، فتُحفظ في دفتر الأخطاء'],'qbank',''],
+ ['🌍','تعلّم التركية والإنجليزية','أكثر من 1000 كلمة لكل لغة مع النطق والجمل والقواعد، وبحث سريع، ودرس جديد كل يوم.',['افتح «اللغة التركية» أو «اللغة الإنجليزية»','اضغط «ابدأ درس اليوم» (10 كلمات + قاعدة + اختبار قصير)','في أي كلمة: نطق الكلمة، نطق الجملة، أضف بطاقة، أتقنتها','ابحث عن أي كلمة من مربع البحث'],'turkish','النطق يحتاج صوت اللغة مثبتاً في هاتفك'],
+ ['🃏','بطاقات المراجعة','تكرار متباعد: البطاقات التي لا تعرفها تعود إليك قريباً، والتي تعرفها تتأخر.',['أضف بطاقة (سؤال وجواب) أو من كلمات اللغات','افتح «راجع البطاقات المستحقة الآن»','اضغط لإظهار الجواب ثم «عرفتها» أو «لم أعرفها»'],'cards',''],
+ ['✅','المهام والخطة والعادات','نظّم واجباتك ومواعيدك وعاداتك اليومية.',['«المهام» لإضافة واجب بتاريخ ومادة','«خطة الدراسة» لجدولة جلسات','«عاداتي» لتتبّع عادة يومية','«مؤقت الدراسة» لجلسات تركيز'],'tasks',''],
+ ['📔','مذكرتي (يومياتك وذكرياتك)','اكتب يومياتك وما تعلّمته وما شعرت به، وارجع إليها لاحقاً.',['افتح «مذكرتي» من قسم الدراسة','اضغط «اكتب الآن» (أو أجب عن سؤال اليوم)','اختر حالتك المزاجية، وأضف قالباً مثل «امتنان» أو «تعلّمت»، وأضف وسوماً','ابحث وصفّ حسب المفضلة أو الحالة أو الوسم، وشاهد التقويم والإحصاءات','فعّل «قفل المذكرة» برمز سري إن أردت إخفاءها'],'journal','القفل بسيط وليس تشفيراً. وإذا نسيت الرمز فلن تفتحها إلا بمسح بيانات التطبيق'],
+ ['🎁','ميزات إضافية (ترفيه وعافية)','تسع أدوات جديدة في قسم «ترفيه وعافية» وقسم «الدراسة».',['«حكمة اليوم»: اقتباس جديد كل يوم مع مفضلة','«عدّاد الأذكار»: عدّاد بهدف واهتزاز','«صحتي»: الماء والنوم والرياضة','«قوانين ومعادلات»: أكثر من 70 قانوناً مع بحث','«وضع الحفظ»: أخفِ كلمات النص واختبر حفظك','«لعبة الذاكرة» و«القرعة والقرار» و«لوحة الرسم» و«العدّ التنازلي»'],'quotes','كل شيء يعمل بدون إنترنت'],
+ ['📊','التقدّم والمستوى','كل ما تفعله يُحسب نقاطاً: دقائق الدراسة والمهام والاختبارات والكلمات المتقنة والدروس.',['افتح «مستواي وإنجازاتي» لترى مستواك وشاراتك','«تقريري الأسبوعي» يلخّص آخر 7 أيام','«الإحصائيات» تعرض تفاصيل التقدّم'],'level',''],
+ ['⚙️','الإعدادات والنسخ الاحتياطي','غيّر اللغة (العربية / Türkçe / English) والوضع الليلي وحجم الخط، واحفظ نسخة من بياناتك.',['افتح «الإعدادات»','للنسخ الاحتياطي: «نسخ بياناتي» ثم الصقها في مكان آمن','للاستعادة: الصق النسخة واضغط «استعادة»'],'settings','بياناتك تُحفظ على هاتفك فقط، فاحفظ نسخة احتياطية دورياً']
+];
+const TOUR=[['👋','أهلاً بك في Mohammed AI Study','رفيقك الذكي في الدراسة. مجاني، ويعمل بدون إنترنت لمعظم الميزات، وبياناتك على هاتفك.'],['🏠','الصفحة الرئيسية','الأقسام مرتبة: الخدمات الذكية، اللغات، الدراسة، المهام، الإحصائيات، الملحقات. اضغط أي مربع لفتحه.'],['✨','الخدمات الذكية','لخّص درسك أو صوّره، واسأل المساعد، وتدرّب ببنك الأسئلة. التلخيص والمساعد يحتاجان إنترنت ويعملان داخل Claude.'],['🌍','اللغات','تعلّم التركية والإنجليزية بدرس جديد كل يوم: 10 كلمات وقاعدة واختبار قصير.'],['🏆','تابع تقدّمك','تكسب نقاطاً ومستويات وشارات. ولا تنسَ نسخ بياناتك احتياطياً من الإعدادات.']];
+V.guide=()=>({t:'دليل الاستخدام',h:`<div class="mu sm" style="margin-bottom:8px">تعرّف على التطبيق في دقيقة واحدة.</div><button class="btn" data-a="tourStart" style="margin-bottom:10px">جولة سريعة</button>`+GUIDE.map(g=>`<details class="card" style="padding:0"><summary style="list-style:none;cursor:pointer;padding:14px;display:flex;gap:10px;align-items:center"><span style="font-size:26px">${g[0]}</span><b style="flex:1">${g[1]}</b></summary><div style="padding:0 14px 14px"><div class="mu" style="margin-bottom:8px">${g[2]}</div><ol style="margin:0;padding-inline-start:20px;line-height:1.9">${g[3].map(x=>`<li>${x}</li>`).join('')}</ol>${g[5]?`<div class="mu sm" style="margin-top:8px">ℹ️ ${g[5]}</div>`:''}<button class="btn ghost" style="margin-top:10px" data-a="nav" data-v="${g[4]}">افتح</button></div></details>`).join('')});
+V.tour=()=>{const z=Z.tour||(Z.tour={i:0}),s=TOUR[z.i],last=z.i===TOUR.length-1;
+  return{t:'جولة سريعة',h:`<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:64px">${s[0]}</div><h2 style="margin:10px 0 6px">${s[1]}</h2><div class="mu" style="line-height:1.8">${s[2]}</div><div style="margin:16px 0 4px;display:flex;gap:6px;justify-content:center">${TOUR.map((_,k)=>`<span style="width:${k===z.i?22:8}px;height:8px;border-radius:4px;background:${k===z.i?'var(--blue)':'var(--bd,#ccd)'}"></span>`).join('')}</div></div>
+  <div class="fx" style="gap:8px">${z.i>0?`<button class="btn ghost" style="flex:1" data-a="tourPrev">السابق</button>`:''}<button class="btn" style="flex:2" data-a="${last?'tourEnd':'tourNext'}">${last?'ابدأ الاستخدام':'التالي'}</button></div>${last?'':`<button class="btn ghost" style="margin-top:8px" data-a="tourEnd">تخطّي</button>`}`};};
+function homeGuide(){if(S.st.hideTour)return '';return `<div class="card" style="border-color:var(--blue)"><div class="fx"><div style="font-size:30px">👋</div><div style="flex:1"><b>جديد هنا؟</b><div class="mu sm">تعرّف على التطبيق في دقيقة واحدة.</div></div></div><div class="fx" style="gap:8px;margin-top:10px"><button class="btn" style="flex:2" data-a="tourStart">ابدأ الجولة</button><button class="btn ghost" style="flex:1" data-a="tourHide">إخفاء</button></div></div>`;}
+Object.assign(ACT,{
+  tourStart:()=>{Z.tour={i:0};go('tour');},
+  tourNext:()=>{Z.tour.i=Math.min(TOUR.length-1,Z.tour.i+1);render();window.scrollTo(0,0);},
+  tourPrev:()=>{Z.tour.i=Math.max(0,Z.tour.i-1);render();window.scrollTo(0,0);},
+  tourEnd:()=>{S.st.hideTour=true;save();go('home');},
+  tourHide:()=>{S.st.hideTour=true;save();render();}
+});
+MORE_ITEMS.unshift(['دليل الاستخدام','bulb','guide']);
+HOME_GROUPS.forEach(g=>{if(g[0]==='الملحقات')g[2].unshift('guide');});
+
+/* ===== مذكرتي: يوميات وذكريات الدراسة ===== */
+(function(){const T={'مذكرتي':['My journal','Günlüğüm']};for(const k in T){ED[k]=T[k][0];TRD[k]=T[k][1];}})();
+const JM=['😢','😟','😐','🙂','😄'],JML=['حزين','متعب','عادي','جيد','سعيد'];
+const JPROMPTS=['ما أجمل شيء حدث لك اليوم؟','ما الشيء الذي تعلّمته اليوم ولم تكن تعرفه؟','من الذي تشكره اليوم ولماذا؟','ما أصعب شيء واجهته اليوم وكيف تعاملت معه؟','ما هدفك الذي ستعمل عليه غداً؟','ما الذي فخرت به في نفسك هذا الأسبوع؟','اكتب ثلاثة أشياء تشعر بالامتنان لها.','ما الذي تتمنى أن تفعله بشكل أفضل؟','صف لحظة مرّت عليك اليوم وتريد أن تتذكرها.','ما العادة التي تريد بناءها؟ وما أول خطوة؟','ما الدرس الذي استمتعت به أكثر؟','لو نصحت نفسك قبل سنة، ماذا ستقول؟','ما الذي يشتّت انتباهك وكيف تتخلص منه؟','ما أمنيتك الكبرى وما الذي يقرّبك منها؟'];
+const JTPL={'امتنان':'🙏 أنا ممتن لـ:\n1. \n2. \n3. ','تعلّمت':'📚 تعلّمت اليوم:\n- ','خطة الغد':'🗓️ خطتي للغد:\n- ','تحدٍّ':'💪 التحدي الذي واجهته:\n\nوكيف تعاملت معه:\n','لحظة جميلة':'✨ لحظة جميلة اليوم:\n'};
+const jd=(o)=>{const d=new Date();if(o)d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const jList=()=>{S.jr=S.jr||[];return S.jr;};
+const jSorted=()=>jList().slice().sort((a,b)=>(b.d+String(b.ts)).localeCompare(a.d+String(a.ts)));
+const jHash=p=>{let h=5381;const s=String(p)+'mais';for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h);};
+const jWords=t=>(String(t).trim().match(/\S+/g)||[]).length;
+const jState=()=>Z.j||(Z.j={tab:'list',f:'all',q:'',cm:new Date().getMonth(),cy:new Date().getFullYear(),day:''});
+function jStreak(){const ds=new Set(jList().map(e=>e.d));let n=0,o=ds.has(jd())?0:-1;if(!ds.has(jd(o))&&o===-1)return 0;while(ds.has(jd(o))){n++;o--;}return n;}
+function jTags(){const m={};jList().forEach(e=>(e.tg||[]).forEach(t=>m[t]=(m[t]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+function jCard(e){return `<div class="card" style="cursor:pointer" data-a="jEdit" data-id="${e.id}"><div class="fx" style="align-items:flex-start"><div style="font-size:30px">${JM[(e.m||3)-1]}</div><div style="flex:1;min-width:0"><div class="mu sm" data-notr>${fd(e.d)}${e.fav?' ⭐':''}</div><div style="font-weight:800" data-notr>${esc(e.t||'بدون عنوان')}</div><div class="mu sm" style="margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical" data-notr>${esc(String(e.x||'').slice(0,160))}</div>${(e.tg&&e.tg.length)?`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${e.tg.map(t=>`<span class="chip" style="min-height:0;padding:2px 8px;font-size:12px" data-notr>#${esc(t)}</span>`).join('')}</div>`:''}</div><button class="ib" data-a="jFav" data-id="${e.id}" aria-label="مفضلة">${e.fav?'⭐':'☆'}</button></div></div>`;}
+function jFiltered(){const z=jState(),q=wsFold(z.q.trim());let L=jSorted();
+  if(z.day)L=L.filter(e=>e.d===z.day);
+  if(z.f==='fav')L=L.filter(e=>e.fav);else if(/^m\d$/.test(z.f))L=L.filter(e=>String(e.m)===z.f.slice(1));else if(z.f[0]==='#')L=L.filter(e=>(e.tg||[]).includes(z.f.slice(1)));
+  if(q)L=L.filter(e=>wsFold(e.t+' '+e.x+' '+(e.tg||[]).join(' ')).includes(q));return L;}
+function jListHtml(){const L=jFiltered();if(!L.length)return `<div class="card mu" style="text-align:center">${jList().length?'لا توجد نتائج مطابقة.':'لم تكتب أي مذكرة بعد. اضغط «اكتب الآن» وابدأ ذكرياتك.'}</div>`;
+  let out='',cur='';L.forEach(e=>{const m=e.d.slice(0,7);if(m!==cur){cur=m;out+=`<div class="h" data-notr>${cur.replace('-','/')}</div>`;}out+=jCard(e);});return out;}
+function jPast(){const t=jd(),md=t.slice(5),out=[];jList().forEach(e=>{if(e.d.slice(5)===md&&e.d<t)out.push([`قبل ${parseInt(t.slice(0,4))-parseInt(e.d.slice(0,4))} سنة`,e]);else if(e.d===jd(-7))out.push(['قبل أسبوع',e]);else if(e.d===jd(-30))out.push(['قبل شهر',e]);});return out;}
+V.journal=()=>{const z=jState();
+  if(S.st.jpin&&!Z.ju)return{t:'مذكرتي',h:`<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:54px">🔒</div><h3>مذكرتي مقفلة</h3><div class="mu" style="margin:6px 0 12px">اكتب الرمز السري لفتحها</div><input id="jpin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center;font-size:22px;width:60%;box-sizing:border-box"><button class="btn" style="margin-top:12px" data-a="jUnlock">فتح</button></div>`};
+  const tabs=[['list','السجل'],['cal','التقويم'],['stat','إحصاءات']];
+  let body='';
+  if(z.tab==='list'){const tg=jTags().slice(0,6).map(x=>'#'+x[0]);
+    const fl=[['all','الكل'],['fav','⭐ المفضلة'],...JM.map((m,i)=>['m'+(i+1),m]),...tg.map(t=>[t,t])];
+    body=`<input type="search" data-js="1" value="${esc(z.q)}" placeholder="🔍 Search / ابحث" dir="auto" style="margin:8px 0;width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;padding:0 14px;font-size:16px" autocomplete="off">
+    <div class="chips" style="margin-bottom:8px">${fl.map(([k,l])=>`<button class="chip" aria-pressed="${z.f===k}" data-a="jF" data-v="${esc(k)}"><span data-notr>${esc(l)}</span></button>`).join('')}</div>${z.day?`<div class="fx" style="margin-bottom:6px"><span class="mu sm" data-notr style="flex:1">${fd(z.day)}</span><button class="chip" data-a="jDayX">إلغاء التصفية</button></div>`:''}<div id="jRes">${jListHtml()}</div>`;}
+  else if(z.tab==='cal'){const y=z.cy,m=z.cm,first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),by={};jList().forEach(e=>{(by[e.d]=by[e.d]||[]).push(e);});
+    const mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],dn=['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
+    let cells='';for(let i=0;i<first;i++)cells+='<div></div>';
+    for(let d=1;d<=dim;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),es=by[k],isT=k===jd();cells+=`<button class="card" style="margin:0;padding:6px 0;text-align:center;min-height:52px;${isT?'border-color:var(--blue);':''}cursor:pointer" data-a="jDay" data-v="${k}"><div class="sm" data-notr>${d}</div><div data-notr style="font-size:18px;min-height:22px">${es?JM[(es[es.length-1].m||3)-1]:''}</div></button>`;}
+    body=`<div class="fx" style="margin:8px 0"><button class="ib" data-a="jMon" data-v="-1" aria-label="السابق">${ic('back',22)}</button><div style="flex:1;text-align:center;font-weight:800"><span>${mn[m]}</span> <span data-notr>${y}</span></div><button class="ib" data-a="jMon" data-v="1" aria-label="التالي" style="transform:scaleX(-1)">${ic('back',22)}</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center" class="mu sm">${dn.map(x=>`<div>${x}</div>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px">${cells}</div><div class="mu sm" style="margin-top:8px">اضغط على أي يوم لعرض ذكرياته أو الكتابة فيه.</div>`;}
+  else{const L=jList(),w=L.reduce((a,e)=>a+jWords(e.x),0),mc=[0,0,0,0,0];L.forEach(e=>{mc[(e.m||3)-1]++;});const mx=Math.max(1,...mc),tg=jTags().slice(0,8);
+    body=`<div class="grid2" style="margin-top:8px">${[[L.length,'مذكرة'],[jStreak(),'سلسلة الأيام'],[w,'كلمة كتبتها'],[L.filter(e=>e.fav).length,'مفضلة']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center"><div style="font-weight:800;font-size:24px;color:var(--blue)" data-notr>${NUM(v)}</div><div class="mu sm">${l}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:10px"><h3>حالتك المزاجية</h3>${mc.map((c,i)=>`<div class="fx" style="margin:6px 0"><span style="font-size:22px">${JM[i]}</span><div style="flex:1">${pbar(c*100/mx)}</div><span class="tn" data-notr style="min-width:24px;text-align:center">${c}</span></div>`).join('')}</div>
+    <div class="card"><h3>أكثر الوسوم</h3>${tg.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${tg.map(([t,c])=>`<span class="chip" data-notr>#${esc(t)} • ${c}</span>`).join('')}</div>`:'<div class="mu">أضف وسوماً مثل #دراسة #امتحان لتظهر هنا.</div>'}</div>
+    <button class="btn ghost" data-a="jExport" style="margin-top:8px">نسخ المذكرة كنص</button>`;}
+  const past=jPast(),pr=JPROMPTS[Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5)%JPROMPTS.length];
+  return{t:'مذكرتي',h:`<div class="card" style="background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;border:0"><div class="sm" style="opacity:.85">سؤال اليوم</div><div style="font-weight:800;margin:4px 0 10px">${pr}</div><button class="btn" style="background:var(--gold);color:#222" data-a="jNew" data-v="${esc(pr)}">اكتب الآن</button></div>
+  ${past.length?`<div class="h">في مثل هذا اليوم</div>`+past.map(([l,e])=>`<div class="mu sm" style="margin-top:4px">${l}</div>`+jCard(e)).join(''):''}
+  <div class="chips" role="group" style="margin:10px 0 0">${tabs.map(([k,l])=>`<button class="chip" aria-pressed="${z.tab===k}" data-a="jTab" data-v="${k}">${l}</button>`).join('')}<button class="chip" data-a="jLock">${S.st.jpin?'🔒 قفل مفعّل':'🔓 قفل المذكرة'}</button></div>${body}`};};
+V.jedit=()=>{const z=Z.je;const e=z.id?jList().find(x=>x.id===z.id):null;
+  return{t:e?'تعديل المذكرة':'مذكرة جديدة',h:`<div class="card"><label class="mu sm">التاريخ</label><input id="jd" type="date" value="${z.d}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+  <label class="mu sm">العنوان</label><input id="jt" value="${esc(z.t)}" placeholder="عنوان اختياري" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+  <div class="mu sm">كيف حالك؟</div><div class="fx" style="gap:6px;margin:6px 0 10px;justify-content:space-between">${JM.map((m,i)=>`<button class="chip" aria-pressed="${z.m===i+1}" data-a="jMood" data-v="${i+1}" style="flex:1;font-size:22px;min-height:46px;justify-content:center">${m}</button>`).join('')}</div>
+  <div class="chips" style="margin-bottom:6px">${Object.keys(JTPL).map(k=>`<button class="chip" data-a="jTpl" data-v="${k}">${k}</button>`).join('')}</div>
+  <textarea id="jx" rows="9" placeholder="اكتب ما تريد تذكّره..." style="width:100%;box-sizing:border-box;font-size:16px;line-height:1.7">${esc(z.x)}</textarea><div class="mu sm" id="jwc" data-notr style="margin:4px 0 8px">${jWords(z.x)}</div>
+  <label class="mu sm">الوسوم (افصل بمسافة)</label><input id="jg" value="${esc(z.tg)}" placeholder="دراسة امتحان تركيز" style="width:100%;box-sizing:border-box"></div>
+  <button class="btn" data-a="jSave">حفظ</button>${e?`<button class="btn ghost" style="margin-top:8px;color:#D93A3A" data-a="jDel" data-id="${e.id}">حذف</button>`:''}`};};
+function jRead(){const z=Z.je;z.d=($('#jd')||{}).value||z.d;z.t=($('#jt')||{}).value||'';z.x=($('#jx')||{}).value||'';z.tg=($('#jg')||{}).value||'';}
+Object.assign(ACT,{
+  jTab:d=>{jState().tab=d.v;render();},
+  jF:d=>{jState().f=d.v;render();},
+  jDay:d=>{const z=jState();if(jList().some(e=>e.d===d.v)){z.day=d.v;z.tab='list';z.f='all';render();window.scrollTo(0,0);}else ACT.jNew({d:d.v,v:''});},
+  jDayX:()=>{jState().day='';render();},
+  jMon:d=>{const z=jState();z.cm+=+d.v;if(z.cm<0){z.cm=11;z.cy--;}if(z.cm>11){z.cm=0;z.cy++;}render();},
+  jNew:d=>{Z.je={id:'',d:d.d||jd(),t:'',x:d.v?'❓ '+d.v+'\n\n':'',tg:'',m:3,fav:0};go('jedit');},
+  jEdit:(d,e)=>{if(e&&e.target.closest('[data-a=jFav]'))return;const x=jList().find(r=>r.id===d.id);if(!x)return;Z.je={id:x.id,d:x.d,t:x.t||'',x:x.x||'',tg:(x.tg||[]).join(' '),m:x.m||3,fav:x.fav||0};go('jedit');},
+  jFav:d=>{const x=jList().find(r=>r.id===d.id);if(x){x.fav=x.fav?0:1;save();render();}},
+  jMood:d=>{jRead();Z.je.m=+d.v;render();},
+  jTpl:d=>{jRead();const z=Z.je;z.x=(z.x?z.x.replace(/\s*$/,'\n\n'):'')+JTPL[d.v];render();},
+  jSave:()=>{jRead();const z=Z.je;if(!z.x.trim()&&!z.t.trim()){toast('اكتب شيئاً أولاً');return;}
+    const tg=z.tg.split(/[\s,،#]+/).map(t=>t.trim()).filter(Boolean).slice(0,8);
+    if(z.id){const e=jList().find(r=>r.id===z.id);if(e){e.d=z.d;e.t=z.t.trim();e.x=z.x;e.tg=tg;e.m=z.m;}}
+    else{jList().push({id:uid(),d:z.d,t:z.t.trim(),x:z.x,tg,m:z.m,fav:0,ts:Date.now()});}
+    save();toast('تم حفظ المذكرة');back();},
+  jDel:d=>ask('سيتم حذف هذه المذكرة نهائياً. هل أنت متأكد؟',()=>{S.jr=jList().filter(x=>x.id!==d.id);save();back();}),
+  jUnlock:()=>{const v=($('#jpin')||{}).value||'';if(jHash(v)===S.st.jpin){Z.ju=true;render();}else toast('الرمز غير صحيح');},
+  jLock:()=>{if(S.st.jpin){ask('هل تريد إزالة قفل المذكرة؟',()=>{S.st.jpin='';save();render();},'نعم، أزل القفل');}else go('jlock');},
+  jPinSave:()=>{const v=($('#jpn')||{}).value||'';if(!/^\d{4,8}$/.test(v)){toast('الرمز من 4 إلى 8 أرقام');return;}S.st.jpin=jHash(v);Z.ju=true;save();toast('تم تفعيل القفل');back();},
+  jExport:()=>{copy(jSorted().map(e=>fd(e.d)+' '+JM[(e.m||3)-1]+' '+(e.t||'')+'\n'+e.x+((e.tg&&e.tg.length)?'\n'+e.tg.map(t=>'#'+t).join(' '):'')).join('\n\n----------\n\n'));}
+});
+V.jlock=()=>({t:'قفل المذكرة',h:`<div class="card"><div class="mu" style="margin-bottom:8px">اختر رمزاً من 4 إلى 8 أرقام. هذا قفل بسيط يخفي المذكرة عمّن يفتح التطبيق، وليس تشفيراً قوياً. إذا نسيت الرمز فلن تستطيع فتحها إلا بمسح بيانات التطبيق، فاحفظه جيداً.</div><input id="jpn" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز" style="width:100%;box-sizing:border-box;text-align:center;font-size:22px"></div><button class="btn" data-a="jPinSave">حفظ الرمز</button>`});
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='jx'){const c=document.getElementById('jwc');if(c)c.textContent=jWords(el.value);}if(el.dataset&&el.dataset.js){jState().q=el.value;const r=document.getElementById('jRes');if(r)r.innerHTML=jListHtml();}});
+MORE_ITEMS.unshift(['مذكرتي','book','journal']);
+HOME_GROUPS.forEach(g=>{if(g[0]==='الدراسة')g[2].unshift('journal');});
+
+/* ===== ميزات إضافية: حكمة اليوم، الأذكار، صحتي، القوانين، الحفظ، لعبة الذاكرة، القرعة، الرسم، العدّ التنازلي ===== */
+const X=()=>S.x||(S.x={});
+const p2=n=>String(n).padStart(2,'0');
+const tkey=(d=new Date())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dnum=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);};
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n);}catch(e){}};
+const AD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const Bx=(h,x='')=>`<div class="card" ${x}>${h}</div>`;
+
+/* --- 1) حكمة اليوم --- */
+const HKM_Q=[['العلم نور والجهل ظلام.','مثل عربي'],['من جدّ وجد، ومن زرع حصد.','مثل عربي'],['اطلبوا العلم من المهد إلى اللحد.','حكمة'],['ليس العلم ما حُفظ، إنما العلم ما نفع.','الإمام الشافعي'],['العلم في الصغر كالنقش على الحجر.','مثل عربي'],['قيمة كل امرئ ما يحسنه.','علي بن أبي طالب'],['اعمل لدنياك كأنك تعيش أبداً، واعمل لآخرتك كأنك تموت غداً.','حكمة'],['الوقت كالسيف إن لم تقطعه قطعك.','مثل عربي'],['ما نيل المطالب بالتمنّي، ولكن تؤخذ الدنيا غلاباً.','أحمد شوقي'],['إذا هبّت رياحك فاغتنمها، فإن لكل عاصفة سكون.','حكمة'],['من سار على الدرب وصل.','مثل عربي'],['الصبر مفتاح الفرج.','مثل عربي'],['اقرأ، فالقراءة غذاء العقل.','حكمة'],['لا تؤجّل عمل اليوم إلى الغد.','مثل عربي'],['الفشل هو الخطوة الأولى نحو النجاح.','حكمة'],['خير الكلام ما قلّ ودلّ.','مثل عربي'],['من لم يذق مرّ التعلّم ساعةً، تجرّع ذلّ الجهل طول حياته.','الإمام الشافعي'],['بالعلم والمال يبني الناس ملكهم.','أحمد شوقي'],['الطموح يبدأ بخطوة صغيرة كل يوم.','حكمة'],['ثق بنفسك، فأنت أقدر مما تظن.','حكمة'],['النجاح رحلة وليس وجهة.','حكمة'],['من أحبّ شيئاً أتقنه.','مثل عربي'],['الأخطاء بوابة التعلّم.','حكمة'],['أعظم الانتصارات انتصارك على نفسك.','حكمة'],['لا يأس مع الحياة، ولا حياة مع اليأس.','مثل عربي'],['الاستمرار أهم من الكمال.','حكمة'],['ابدأ من حيث أنت، وبما لديك.','حكمة'],['العقل السليم في الجسم السليم.','مثل عربي'],['من طلب العلا سهر الليالي.','مثل عربي'],['تعلّم كأنك ستعيش أبداً.','حكمة'],['قليل دائم خير من كثير منقطع.','حكمة'],['السعادة أن ترضى بما تملك وتسعى لما تحب.','حكمة'],['الحلم يبدأ بالقراءة والتخطيط ثم العمل.','حكمة'],['كل إنجاز كبير بدأ بفكرة صغيرة.','حكمة'],['لا تقارن نفسك بغيرك، قارن نفسك بالأمس.','حكمة'],['المعلّم شمعة تحترق لتضيء للآخرين.','حكمة'],['الابتسامة صدقة.','حديث شريف'],['الكلمة الطيبة صدقة.','حديث شريف'],['إنما الأعمال بالنيات.','حديث شريف'],['خيركم من تعلّم القرآن وعلّمه.','حديث شريف'],['من سلك طريقاً يلتمس فيه علماً سهّل الله له طريقاً إلى الجنة.','حديث شريف'],['وقل ربّ زدني علماً.','القرآن الكريم'],['إن مع العسر يسراً.','القرآن الكريم'],['فاذكروني أذكركم.','القرآن الكريم'],['إن الله لا يضيع أجر من أحسن عملاً.','القرآن الكريم'],['ركّز على عملك اليوم، وغداً يهتم بنفسه.','حكمة'],['راحة قصيرة اليوم تمنحك طاقة لأسبوع.','حكمة'],['نظّم وقتك تنظّم حياتك.','حكمة'],['الذي يتعب اليوم يرتاح غداً.','حكمة'],['كن أنت التغيير الذي تريده.','حكمة'],['ما تزرعه اليوم تحصده غداً.','حكمة'],['اسأل كثيراً تتعلّم كثيراً.','حكمة'],['من لا يتقدّم يتأخر.','حكمة'],['نام جيداً، فالعقل المرتاح يحفظ أكثر.','نصيحة دراسية'],['اشرب الماء، فدماغك يحتاجه.','نصيحة دراسية'],['راجع في اليوم نفسه، فالمراجعة السريعة تثبّت المعلومة.','نصيحة دراسية'],['علّم غيرك ما تعلمته، فهذا أقوى طرق الحفظ.','نصيحة دراسية'],['ابدأ بالمادة الأصعب حين يكون ذهنك صافياً.','نصيحة دراسية'],['قسّم الدرس الكبير إلى أجزاء صغيرة.','نصيحة دراسية'],['أغلق الإشعارات أثناء الدراسة.','نصيحة دراسية'],['كافئ نفسك بعد كل إنجاز.','نصيحة دراسية']];
+V.quotes=()=>{const x=X(),z=Z.qt||(Z.qt={i:dnum()%HKM_Q.length}),q=HKM_Q[z.i],fav=(x.qf||[]).includes(z.i);
+  return{t:'حكمة اليوم',h:`<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">💡</div><div style="font-size:21px;font-weight:800;line-height:1.7;margin:10px 0" data-notr>«${esc(q[0])}»</div><div class="mu" data-notr>— ${esc(q[1])}</div></div>
+  <div class="fx" style="gap:8px"><button class="btn" style="flex:1" data-a="qtNext">اقتباس آخر</button><button class="btn ghost" style="flex:1" data-a="qtFav">${fav?'⭐ في المفضلة':'☆ أضف للمفضلة'}</button></div><button class="btn ghost" style="margin-top:8px" data-a="qtCopy">نسخ الاقتباس</button>
+  ${(x.qf||[]).length?`<div class="h">المفضلة</div>`+(x.qf||[]).map(i=>`<div class="card" data-notr>«${esc(HKM_Q[i][0])}»<div class="mu sm">— ${esc(HKM_Q[i][1])}</div></div>`).join(''):''}`};};
+
+/* --- 2) عدّاد الأذكار --- */
+const DHK=['سبحان الله','الحمد لله','الله أكبر','لا إله إلا الله','أستغفر الله','لا حول ولا قوة إلا بالله','اللهم صلِّ وسلّم على نبينا محمد','سبحان الله وبحمده','حسبي الله ونعم الوكيل','سبحان الله العظيم'];
+const dkS=()=>{const x=X();return x.dk||(x.dk={i:0,c:0,goal:33,all:0,day:{}});};
+V.dhikr=()=>{const d=dkS(),t=tkey();
+  return{t:'عدّاد الأذكار',h:`<div class="chips" style="margin:4px 0 10px">${DHK.map((s,i)=>`<button class="chip" aria-pressed="${d.i===i}" data-a="dkPick" data-v="${i}"><span data-notr>${s}</span></button>`).join('')}</div>
+  <div class="card" style="text-align:center"><div style="font-size:22px;font-weight:800" data-notr>${DHK[d.i]}</div>
+  <button data-a="dkTap" aria-label="عدّ" style="width:200px;height:200px;border-radius:50%;border:0;margin:14px auto;display:block;background:var(--blue);color:#fff;font-size:64px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.2);touch-action:manipulation"><span id="dkN">${d.c}</span></button>
+  <div class="mu">الهدف: <b>${d.goal}</b> • اليوم: <b id="dkD">${d.day[t]||0}</b> • الإجمالي: <b id="dkA">${d.all}</b></div></div>
+  <div class="chips" style="margin:8px 0">${[10,33,99,100,500].map(n=>`<button class="chip" aria-pressed="${d.goal===n}" data-a="dkGoal" data-v="${n}">${n}</button>`).join('')}</div>
+  <button class="btn ghost" data-a="dkReset">تصفير العدّاد</button><div class="mu sm" style="margin-top:8px">يهتزّ الهاتف عند الوصول للهدف.</div>`};};
+
+/* --- 3) صحتي --- */
+const hlS=(k=tkey())=>{const x=X();x.hl=x.hl||{};return x.hl[k]||(x.hl[k]={w:0,s:0,e:0});};
+const barW=(v,max,c)=>`<div style="height:10px;border-radius:5px;background:var(--bd,#dde);overflow:hidden"><div style="width:${Math.min(100,v/max*100)}%;height:100%;background:${c}"></div></div>`;
+V.health=()=>{const h=hlS(),x=X();const wk=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const r=(x.hl||{})[tkey(d)]||{w:0,s:0,e:0};wk.push([AD[d.getDay()],r]);}
+  const row=(ic,n,v,u,max,c,a)=>`<div class="card"><div class="fx"><span style="font-size:28px">${ic}</span><div style="flex:1"><b>${n}</b><div class="mu sm">${v} ${u}</div></div><button class="ib" data-a="hl" data-v="${a}:-" aria-label="إنقاص" style="font-size:22px">−</button><button class="ib" data-a="hl" data-v="${a}:+" aria-label="زيادة" style="font-size:22px">+</button></div><div style="margin-top:8px">${barW(v,max,c)}</div></div>`;
+  return{t:'صحتي',h:`<div class="mu sm" style="margin-bottom:6px">سجّل يومك: الماء والنوم والرياضة، فالصحة تنعكس على التركيز.</div>
+  ${row('💧','شرب الماء',h.w,'من 8 أكواب',8,'#2B7DD9','w')}${row('😴','ساعات النوم',h.s,'من 8 ساعات',8,'#7B61C9','s')}${row('🏃','الرياضة',h.e,'من 30 دقيقة',30,'#2E9E6B','e')}
+  <div class="h">آخر 7 أيام (الماء)</div><div class="card"><div style="display:flex;gap:6px;align-items:flex-end;height:110px">${wk.map(([n,r])=>`<div style="flex:1;text-align:center"><div style="height:${Math.max(4,Math.min(100,r.w/8*100))}px;background:#2B7DD9;border-radius:6px 6px 0 0"></div><div class="mu" style="font-size:11px;margin-top:4px">${n}</div><div style="font-size:11px">${r.w}</div></div>`).join('')}</div></div>
+  <div class="card mu sm">نصيحة: 7 إلى 9 ساعات نوم تحسّن الحفظ والتركيز، والمشي 20 دقيقة ينشّط الذهن.</div>`};};
+
+/* --- 4) قوانين ومعادلات --- */
+const FM=[
+['الرياضيات','مساحة المستطيل','الطول × العرض'],['الرياضيات','محيط المستطيل','2 × (الطول + العرض)'],['الرياضيات','مساحة المربع','الضلع × الضلع'],['الرياضيات','مساحة المثلث','½ × القاعدة × الارتفاع'],['الرياضيات','مساحة الدائرة','π × نق²  (π ≈ 3.14)'],['الرياضيات','محيط الدائرة','2 × π × نق'],['الرياضيات','نظرية فيثاغورس','أ² + ب² = ج²  (ج هو الوتر)'],['الرياضيات','مساحة شبه المنحرف','½ × (القاعدتين مجموعهما) × الارتفاع'],['الرياضيات','مساحة متوازي الأضلاع','القاعدة × الارتفاع'],['الرياضيات','حجم المكعب','الضلع³'],['الرياضيات','حجم متوازي المستطيلات','الطول × العرض × الارتفاع'],['الرياضيات','حجم الأسطوانة','π × نق² × ع'],['الرياضيات','حجم الكرة','4/3 × π × نق³'],['الرياضيات','حجم المخروط','⅓ × π × نق² × ع'],['الرياضيات','مساحة سطح الكرة','4 × π × نق²'],['الرياضيات','مجموع زوايا المثلث','180°'],['الرياضيات','مجموع زوايا الشكل الرباعي','360°'],['الرياضيات','النسبة المئوية','(الجزء ÷ الكل) × 100'],['الرياضيات','المتوسط الحسابي','مجموع القيم ÷ عددها'],['الرياضيات','الجذر التربيعي','√س = ص ⟸ ص² = س'],['الرياضيات','معادلة الدرجة الثانية','س = (−ب ± √(ب² − 4أج)) ÷ 2أ'],['الرياضيات','ميل المستقيم','(ص٢ − ص١) ÷ (س٢ − س١)'],['الرياضيات','المسافة بين نقطتين','√((س٢−س١)² + (ص٢−ص١)²)'],['الرياضيات','(أ + ب)²','أ² + 2أب + ب²'],['الرياضيات','(أ − ب)²','أ² − 2أب + ب²'],['الرياضيات','أ² − ب²','(أ − ب)(أ + ب)'],
+['الفيزياء','السرعة','المسافة ÷ الزمن'],['الفيزياء','التسارع','(السرعة النهائية − الابتدائية) ÷ الزمن'],['الفيزياء','القوة (قانون نيوتن الثاني)','ق = ك × ت  (الكتلة × التسارع)'],['الفيزياء','الوزن','و = ك × ج  (ج ≈ 9.8 م/ث²)'],['الفيزياء','الشغل','الشغل = القوة × الإزاحة'],['الفيزياء','القدرة','الشغل ÷ الزمن'],['الفيزياء','طاقة الحركة','½ × ك × ع²'],['الفيزياء','طاقة الوضع','ك × ج × ارتفاع'],['الفيزياء','الضغط','القوة ÷ المساحة'],['الفيزياء','الكثافة','الكتلة ÷ الحجم'],['الفيزياء','قانون أوم','ج = ت × م  (الجهد = التيار × المقاومة)'],['الفيزياء','القدرة الكهربائية','ق = ج × ت'],['الفيزياء','المسافة بحركة منتظمة التسارع','ف = ع₀ز + ½ت ز²'],['الفيزياء','السرعة النهائية','ع = ع₀ + ت × ز'],['الفيزياء','سرعة الموجة','التردد × الطول الموجي'],['الفيزياء','الزخم','الكتلة × السرعة'],['الفيزياء','الحرارة','ك × الحرارة النوعية × فرق الحرارة'],
+['الكيمياء','عدد المولات','الكتلة ÷ الكتلة المولية'],['الكيمياء','التركيز المولاري','عدد المولات ÷ الحجم باللتر'],['الكيمياء','الرقم الهيدروجيني','pH = −لو [H⁺]'],['الكيمياء','قانون الغاز المثالي','ض × ح = ن × ر × د'],['الكيمياء','عدد أفوجادرو','6.022 × 10²³ جسيم لكل مول'],['الكيمياء','الكتلة الذرية للأكسجين','16'],['الكيمياء','الماء','H₂O  (كتلته المولية 18)'],['الكيمياء','ثاني أكسيد الكربون','CO₂  (كتلته المولية 44)'],['الكيمياء','ملح الطعام','NaCl'],
+['الأحياء','البناء الضوئي','ثاني أكسيد الكربون + ماء + ضوء ← سكر + أكسجين'],['الأحياء','التنفس الخلوي','سكر + أكسجين ← ثاني أكسيد الكربون + ماء + طاقة'],['الأحياء','عدد كروموسومات الإنسان','46 (23 زوجاً)'],['الأحياء','الصفات الوراثية','السائد يظهر مع وجود أليل واحد، والمتنحي يحتاج أليلين'],
+['اللغة العربية','المبتدأ والخبر','كلاهما مرفوع: العلمُ نورٌ'],['اللغة العربية','كان وأخواتها','ترفع المبتدأ (اسمها) وتنصب الخبر (خبرها)'],['اللغة العربية','إنّ وأخواتها','تنصب المبتدأ (اسمها) وترفع الخبر (خبرها)'],['اللغة العربية','الفعل الماضي','مبني على الفتح غالباً: كتبَ'],['اللغة العربية','المفعول به','اسم منصوب يقع عليه الفعل: قرأتُ الكتابَ'],['اللغة العربية','المضاف إليه','اسم مجرور بعد المضاف: كتابُ الطالبِ'],
+['اللغة الإنجليزية','المضارع البسيط','S + V(s/es): He plays'],['اللغة الإنجليزية','الماضي البسيط','S + V2: He played'],['اللغة الإنجليزية','المستقبل','S + will + V: He will play'],['اللغة الإنجليزية','المضارع المستمر','S + am/is/are + V-ing'],['اللغة الإنجليزية','المضارع التام','S + have/has + V3'],['اللغة الإنجليزية','الشرط الأول','If + مضارع, will + V'],['اللغة الإنجليزية','المبني للمجهول','S + be + V3']];
+const FMC=['الكل',...new Set(FM.map(f=>f[0]))];
+const fmList=()=>{const z=Z.fm,q=(z.q||'').trim().toLowerCase();return FM.map((f,i)=>[f,i]).filter(([f])=>(z.c==='الكل'||f[0]===z.c)&&(!q||(f[1]+' '+f[2]).toLowerCase().includes(q)));};
+const fmHtml=()=>{const r=fmList();return r.length?r.map(([f,i])=>`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><div class="mu sm">${f[0]}</div><b>${esc(f[1])}</b><div dir="auto" data-notr style="margin-top:6px;font-size:17px;color:var(--blue);font-weight:700">${esc(f[2])}</div></div><button class="ib" data-a="fmCopy" data-v="${i}" aria-label="نسخ">${ic('copy',20)}</button></div></div>`).join(''):'<div class="mu">لا نتائج.</div>';};
+V.formulas=()=>{const z=Z.fm||(Z.fm={c:'الكل',q:''});
+  return{t:'قوانين ومعادلات',h:`<div class="mu sm">${FM.length} قانوناً ومعادلة في الرياضيات والفيزياء والكيمياء والأحياء والعربية والإنجليزية.</div>
+  <input type="search" data-fq="1" value="${esc(z.q)}" placeholder="🔍 ابحث" style="margin:8px 0;width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;padding:0 14px;font-size:16px" autocomplete="off">
+  <div class="chips" style="margin-bottom:8px">${FMC.map(c=>`<button class="chip" aria-pressed="${z.c===c}" data-a="fmCat" data-v="${c}">${c}</button>`).join('')}</div><div id="fmList">${fmHtml()}</div>`};};
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.fq||!Z.fm)return;Z.fm.q=el.value;const r=document.getElementById('fmList');if(r)r.innerHTML=fmHtml();});
+
+/* --- 5) وضع الحفظ --- */
+const mmS=()=>{const x=X();return x.mm||(x.mm=[]);};
+V.memo=()=>{const L=mmS();
+  return{t:'وضع الحفظ',h:`<div class="mu sm" style="margin-bottom:8px">الصق نصاً تريد حفظه (آية، قصيدة، قانون، تعريف)، ثم أخفِ كلماته تدريجياً واختبر ذاكرتك.</div>
+  <div class="card"><input id="mmT" placeholder="العنوان" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;padding:0 12px;font-size:16px;margin-bottom:8px"><textarea id="mmX" rows="5" placeholder="الصق النص هنا" style="width:100%;box-sizing:border-box;border-radius:10px;padding:10px;font-size:16px"></textarea><button class="btn" style="margin-top:8px" data-a="mmAdd">${ic('plus',20)} احفظ النص</button></div>
+  ${L.length?L.map(m=>`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><b data-notr>${esc(m.t)}</b><div class="mu sm">${m.x.split(/\s+/).length} كلمة${m.best?' • أفضل نتيجة: '+m.best+'%':''}</div></div><button class="btn" style="width:auto;padding:0 16px" data-a="mmOpen" data-v="${m.id}">تدرّب</button><button class="ib" data-a="mmDel" data-v="${m.id}" aria-label="حذف">${ic('trash',20)}</button></div></div>`).join(''):'<div class="mu" style="text-align:center;margin-top:10px">لا نصوص محفوظة بعد.</div>'}`};};
+const MMLV=[0,25,50,75,100];
+const mmHide=(id,n,lv)=>{let s=0;for(const c of id)s=(s*31+c.charCodeAt(0))>>>0;const ord=[...Array(n).keys()];for(let i=n-1;i>0;i--){s=(s*1664525+1013904223)>>>0;const j=s%(i+1);[ord[i],ord[j]]=[ord[j],ord[i]];}const k=Math.round(n*MMLV[lv]/100);return new Set(ord.slice(0,k));};
+V.mmplay=()=>{const z=Z.mp,m=mmS().find(a=>a.id===z.id);if(!m){return{t:'وضع الحفظ',h:'<div class="mu">النص غير موجود.</div>'};}
+  const W=m.x.split(/\s+/),H=mmHide(m.id,W.length,z.lv),rv=z.rv;
+  return{t:m.t,h:`<div class="card"><div class="mu sm" style="margin-bottom:6px">المستوى ${z.lv} من 4 — اضغط على الكلمة المخفية لتظهر.</div><div style="line-height:2.3;font-size:19px" data-notr>${W.map((w,i)=>H.has(i)&&!rv[i]?`<span data-a="mmRev" data-v="${i}" style="display:inline-block;min-width:${Math.max(30,w.length*9)}px;background:var(--bd,#ccd);border-radius:6px;color:transparent;margin:0 2px;cursor:pointer;user-select:none">${esc(w)}</span> `:`<span>${esc(w)}</span> `).join('')}</div></div>
+  <div class="fx" style="gap:8px"><button class="btn ghost" style="flex:1" data-a="mmLv" data-v="-1">أسهل</button><button class="btn" style="flex:1" data-a="mmLv" data-v="1">أصعب</button></div>
+  <button class="btn ghost" style="margin-top:8px" data-a="mmShow">أظهر الكل</button><button class="btn ghost" style="margin-top:8px" data-a="mmDone">حفظته ✓ (سجّل نتيجتي)</button>`};};
+
+/* --- 6) لعبة الذاكرة --- */
+const MGE=['🍎','🚗','🌙','⭐','🐱','🌸','📚','⚽','🎧','🍕','🚀','🦋','🍉','🎨','🔑','🌈','🐢','☕'];
+const mgNew=n=>{const a=MGE.slice().sort(()=>Math.random()-.5).slice(0,n);const d=[...a,...a].sort(()=>Math.random()-.5);return{n,d,f:[],m:[],mv:0,t0:0,done:false,lock:false};};
+V.memgame=()=>{const z=Z.mg||(Z.mg=mgNew(6)),b=X().mgb||{};
+  return{t:'لعبة الذاكرة',h:`<div class="mu sm" style="margin-bottom:6px">اقلب بطاقتين وابحث عن الأزواج المتطابقة بأقل عدد من المحاولات.</div>
+  <div class="chips" style="margin-bottom:8px">${[[6,'سهل'],[8,'متوسط'],[10,'صعب']].map(([n,l])=>`<button class="chip" aria-pressed="${z.n===n}" data-a="mgNew" data-v="${n}">${l}</button>`).join('')}</div>
+  <div class="fx" style="margin-bottom:8px"><b>المحاولات: ${z.mv}</b><span style="flex:1"></span><span class="mu sm">أفضل نتيجة: ${b[z.n]||'—'}</span></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" dir="ltr">${z.d.map((e,i)=>{const up=z.f.includes(i)||z.m.includes(i);return`<button data-a="mgFlip" data-v="${i}" aria-label="بطاقة" style="aspect-ratio:1;border-radius:12px;border:0;font-size:30px;background:${z.m.includes(i)?'#cfeedd':up?'#fff':'var(--blue)'};color:#000;box-shadow:0 2px 6px rgba(0,0,0,.15)">${up?e:''}</button>`;}).join('')}</div>
+  ${z.done?`<div class="card" style="text-align:center;margin-top:10px"><div style="font-size:40px">🎉</div><b>أحسنت! أنهيتها في ${z.mv} محاولة</b></div>`:''}<button class="btn ghost" style="margin-top:10px" data-a="mgNew" data-v="${z.n}">لعبة جديدة</button>`};};
+
+/* --- 7) القرعة والقرار --- */
+V.wheel=()=>{const x=X(),z=Z.wh||(Z.wh={r:'؟'});const o=x.wo||(x.wo=['خيار 1','خيار 2','خيار 3']);
+  return{t:'القرعة والقرار',h:`<div class="card" style="text-align:center"><div id="whR" style="font-size:30px;font-weight:800;min-height:56px;color:var(--blue);display:flex;align-items:center;justify-content:center" data-notr>${esc(z.r)}</div><button class="btn" data-a="whSpin" style="margin-top:8px">🎲 اختر لي</button></div>
+  <div class="fx" style="gap:8px"><button class="btn ghost" style="flex:1" data-a="whCoin">🪙 عملة</button><button class="btn ghost" style="flex:1" data-a="whDice">🎲 نرد</button><button class="btn ghost" style="flex:1" data-a="whSubj">📚 مادة</button></div>
+  <div class="h">الخيارات (كل سطر خيار)</div><textarea id="whO" rows="6" style="width:100%;box-sizing:border-box;border-radius:10px;padding:10px;font-size:16px">${esc(o.join('\n'))}</textarea><button class="btn ghost" style="margin-top:8px" data-a="whSave">حفظ الخيارات</button><div class="mu sm" style="margin-top:8px">«مادة» تختار لك ما تدرسه الآن من موادك.</div>`};};
+
+/* --- 8) لوحة الرسم --- */
+const DWC=['#111111','#E5484D','#2B7DD9','#2E9E6B','#F2A81D','#7B61C9','#FFFFFF'];
+V.draw=()=>{const z=Z.dw||(Z.dw={c:DWC[0],s:5,h:[]});setTimeout(dwInit,30);
+  return{t:'لوحة الرسم',h:`<div class="chips" id="dwC" style="margin-bottom:6px;gap:8px">${DWC.map(c=>`<button data-a="dwCol" data-v="${c}" aria-label="لون" style="width:34px;height:34px;border-radius:50%;border:3px solid ${z.c===c?'var(--blue)':'#aab'};background:${c}"></button>`).join('')}</div>
+  <div class="chips" style="margin-bottom:8px">${[[3,'رفيع'],[7,'وسط'],[14,'سميك']].map(([s,l])=>`<button class="chip" aria-pressed="${z.s===s}" data-a="dwSize" data-v="${s}">${l}</button>`).join('')}</div>
+  <canvas id="dcv" width="700" height="800" style="width:100%;aspect-ratio:7/8;background:#fff;border-radius:12px;border:1px solid var(--bd,#ccd);touch-action:none"></canvas>
+  <div class="fx" style="gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" data-a="dwUndo">تراجع</button><button class="btn ghost" style="flex:1" data-a="dwClear">مسح</button><button class="btn" style="flex:1" data-a="dwSave">حفظ صورة</button></div>`};};
+function dwInit(){const c=document.getElementById('dcv');if(!c||c._i)return;c._i=1;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);const z=Z.dw;if(z.img){const im=new Image();im.onload=()=>g.drawImage(im,0,0);im.src=z.img;}
+  let on=false,lx=0,ly=0;const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+  c.addEventListener('pointerdown',e=>{e.preventDefault();on=true;z.h.push(c.toDataURL());if(z.h.length>15)z.h.shift();[lx,ly]=pt(e);g.fillStyle=z.c;g.beginPath();g.arc(lx,ly,z.s/2*2,0,7);g.fill();try{c.setPointerCapture(e.pointerId);}catch(_){}});
+  c.addEventListener('pointermove',e=>{if(!on)return;const[x,y]=pt(e);g.strokeStyle=z.c;g.lineWidth=z.s*2;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(lx,ly);g.lineTo(x,y);g.stroke();lx=x;ly=y;});
+  const up=()=>{if(on){on=false;z.img=c.toDataURL();}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);}
+
+/* --- 9) العدّ التنازلي --- */
+V.countdown=()=>{const L=X().cdn||(X().cdn=[]),t0=new Date();t0.setHours(0,0,0,0);
+  const left=d=>Math.round((new Date(d+'T00:00:00')-t0)/864e5);
+  return{t:'العدّ التنازلي',h:`<div class="mu sm" style="margin-bottom:8px">عدّاد للأيام المتبقية على أي مناسبة: سفر، إجازة، عيد، حفلة، موعد تسليم.</div>
+  <div class="card"><input id="cdN" placeholder="اسم المناسبة" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;padding:0 12px;font-size:16px;margin-bottom:8px"><input id="cdD" type="date" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;padding:0 12px;font-size:16px"><button class="btn" style="margin-top:8px" data-a="cdAdd">${ic('plus',20)} أضف</button></div>
+  ${L.slice().sort((a,b)=>a.d<b.d?-1:1).map(e=>{const n=left(e.d);return`<div class="card"><div class="fx"><div style="flex:1;min-width:0"><b data-notr>${esc(e.n)}</b><div class="mu sm">${e.d}</div></div><div style="text-align:center;min-width:70px"><div style="font-size:28px;font-weight:800;color:${n<0?'#999':n<=3?'#E5484D':'var(--blue)'}">${Math.abs(n)}</div><div class="mu" style="font-size:11px">${n===0?'اليوم!':n<0?'يوم مضى':'يوم متبقٍ'}</div></div><button class="ib" data-a="cdDel" data-v="${e.id}" aria-label="حذف">${ic('trash',20)}</button></div></div>`;}).join('')||'<div class="mu" style="text-align:center">لا مناسبات بعد.</div>'}`};};
+
+Object.assign(ACT,{
+  qtNext:()=>{Z.qt.i=(Z.qt.i+1+Math.floor(Math.random()*(HKM_Q.length-1)))%HKM_Q.length;render();},
+  qtFav:()=>{const x=X(),f=x.qf||(x.qf=[]),i=Z.qt.i,k=f.indexOf(i);k<0?f.push(i):f.splice(k,1);save();render();},
+  qtCopy:()=>{const q=HKM_Q[Z.qt.i];copy('«'+q[0]+'» — '+q[1]);},
+  dkPick:d=>{const k=dkS();k.i=+d.v;k.c=0;save();render();},
+  dkGoal:d=>{dkS().goal=+d.v;save();render();},
+  dkReset:()=>{dkS().c=0;save();render();},
+  dkTap:()=>{const k=dkS(),t=tkey();k.c++;k.all++;k.day[t]=(k.day[t]||0)+1;save();const n=document.getElementById('dkN');if(n)n.textContent=k.c;const a=document.getElementById('dkA');if(a)a.textContent=k.all;const dd=document.getElementById('dkD');if(dd)dd.textContent=k.day[t];if(k.c%k.goal===0){vib([120,60,120]);toast('بلغت الهدف: '+k.goal);}else vib(15);},
+  hl:d=>{const[k,s]=d.v.split(':'),h=hlS(),st={w:1,s:.5,e:10}[k],mx={w:20,s:14,e:300}[k];h[k]=Math.max(0,Math.min(mx,+(h[k]+(s==='+'?st:-st)).toFixed(1)));save();render();},
+  fmCat:d=>{Z.fm.c=d.v;render();},
+  fmCopy:d=>{const f=FM[+d.v];copy(f[1]+': '+f[2]);},
+  mmAdd:()=>{const t=(document.getElementById('mmT').value||'').trim(),x=(document.getElementById('mmX').value||'').trim();if(!x){toast('اكتب النص أولاً');return;}mmS().unshift({id:uid(),t:t||x.slice(0,25),x});save();toast('تم الحفظ');render();},
+  mmDel:d=>ask('حذف هذا النص؟',()=>{const x=X();x.mm=mmS().filter(m=>m.id!==d.v);save();render();},'حذف'),
+  mmOpen:d=>{Z.mp={id:d.v,lv:1,rv:{}};go('mmplay');},
+  mmRev:d=>{Z.mp.rv[d.v]=1;render();},
+  mmLv:d=>{Z.mp.lv=Math.max(0,Math.min(4,Z.mp.lv+ +d.v));Z.mp.rv={};render();},
+  mmShow:()=>{Z.mp.lv=0;render();},
+  mmDone:()=>{const m=mmS().find(a=>a.id===Z.mp.id);if(m){m.best=Math.max(m.best||0,MMLV[Z.mp.lv]);save();toast('سُجّلت نتيجتك: '+MMLV[Z.mp.lv]+'%');}},
+  mgNew:d=>{Z.mg=mgNew(+d.v);render();},
+  mgFlip:d=>{const z=Z.mg,i=+d.v;if(z.lock||z.done||z.f.includes(i)||z.m.includes(i))return;z.f.push(i);if(z.f.length===2){z.mv++;const[a,b]=z.f;if(z.d[a]===z.d[b]){z.m.push(a,b);z.f=[];vib(30);if(z.m.length===z.d.length){z.done=true;const x=X(),bb=x.mgb||(x.mgb={});if(!bb[z.n]||z.mv<bb[z.n])bb[z.n]=z.mv;save();vib([100,50,100]);}}else{z.lock=true;render();setTimeout(()=>{z.f=[];z.lock=false;if(R.v==='memgame')render();},800);return;}}render();},
+  whSave:()=>{const o=document.getElementById('whO').value.split('\n').map(s=>s.trim()).filter(Boolean);if(o.length<2){toast('أضف خيارين على الأقل');return;}X().wo=o;save();toast('تم الحفظ');},
+  whSpin:()=>{ACT.whSave();const o=X().wo;if(!o||o.length<2)return;ACT._spin(o);},
+  whCoin:()=>ACT._spin(['صورة','كتابة']),
+  whDice:()=>ACT._spin(['1','2','3','4','5','6']),
+  whSubj:()=>{const s=S.subjects.map(x=>x.n);if(s.length<1){toast('أضف مواداً أولاً');return;}ACT._spin(s);},
+  _spin:o=>{const el=document.getElementById('whR');let n=0;const end=14+Math.floor(Math.random()*8);const f=()=>{const v=o[Math.floor(Math.random()*o.length)];Z.wh.r=v;if(el)el.textContent=v;vib(10);n++;if(n<end)setTimeout(f,60+n*14);else vib(60);};f();},
+  dwCol:d=>{Z.dw.c=d.v;const b=document.querySelectorAll('#dwC button');b.forEach(e=>e.style.borderColor=e.dataset.v===d.v?'var(--blue)':'#aab');},
+  dwSize:d=>{Z.dw.s=+d.v;document.querySelectorAll('[data-a=dwSize]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===d.v));},
+  dwUndo:()=>{const c=document.getElementById('dcv'),z=Z.dw,p=z.h.pop();if(!p)return;const im=new Image();im.onload=()=>{const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0);z.img=c.toDataURL();};im.src=p;},
+  dwClear:()=>{const c=document.getElementById('dcv'),z=Z.dw;z.h.push(c.toDataURL());const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);z.img=null;},
+  dwSave:()=>{const c=document.getElementById('dcv');try{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='رسمتي.png';document.body.appendChild(a);a.click();a.remove();toast('جارٍ حفظ الصورة');}catch(e){toast('تعذّر الحفظ');}},
+  cdAdd:()=>{const n=(document.getElementById('cdN').value||'').trim(),d=document.getElementById('cdD').value;if(!n||!d){toast('اكتب الاسم والتاريخ');return;}(X().cdn||(X().cdn=[])).push({id:uid(),n,d});save();render();},
+  cdDel:d=>{const x=X();x.cdn=(x.cdn||[]).filter(e=>e.id!==d.v);save();render();}
+});
+[['حكمة اليوم','bulb','quotes'],['عدّاد الأذكار','sparkle','dhikr'],['صحتي','check','health'],['قوانين ومعادلات','chart','formulas'],['وضع الحفظ','edit','memo'],['لعبة الذاكرة','star','memgame'],['القرعة والقرار','sparkle','wheel'],['لوحة الرسم','edit','draw'],['العدّ التنازلي','clock','countdown']].forEach(m=>{if(!MORE_ITEMS.some(a=>a[2]===m[2]))MORE_ITEMS.push(m);});
+HOME_GROUPS.forEach(g=>{if(g[0]==='الدراسة')g[2].push('formulas','memo');});
+HOME_GROUPS.splice(HOME_GROUPS.length-1,0,['ترفيه وعافية','t2',['quotes','dhikr','health','memgame','wheel','draw','countdown']]);
 
 /* عند فتح التطبيق */
 langDir();
